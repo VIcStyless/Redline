@@ -41,7 +41,13 @@ do_set() {
 
 do_gov() {
   okval "$1" || { say "ERR gobernador"; return; }
-  for c in /sys/devices/system/cpu/cpu[0-9]*/cpufreq; do
+  # Globbing is off for the whole script (set -f) so command arguments are never
+  # expanded; this loop is the one place that needs it.
+  set +f
+  dirs=$(echo /sys/devices/system/cpu/cpu[0-9]*/cpufreq)
+  set -f
+  for c in $dirs; do
+    [ -d "$c" ] || continue
     # EPP goes on the stack first so the governor is restored before it.
     [ -e "$c/energy_performance_preference" ] && push W "$c/energy_performance_preference" "$(cat "$c/energy_performance_preference")"
     push W "$c/scaling_governor" "$(cat "$c/scaling_governor")"
